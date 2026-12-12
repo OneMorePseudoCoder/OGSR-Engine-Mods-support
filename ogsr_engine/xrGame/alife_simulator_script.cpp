@@ -43,7 +43,6 @@ bool valid_object_id(const CALifeSimulator* self, ALife::_OBJECT_ID object_id)
     return (object_id != 0xffff);
 }
 
-#ifdef DEBUG
 CSE_ALifeDynamicObject* alife_object(const CALifeSimulator* self, LPCSTR name)
 {
     VERIFY(self);
@@ -57,7 +56,6 @@ CSE_ALifeDynamicObject* alife_object(const CALifeSimulator* self, LPCSTR name)
 
     return (0);
 }
-#endif // #ifdef DEBUG
 
 CSE_ALifeDynamicObject* alife_object(const CALifeSimulator* self, ALife::_OBJECT_ID id, bool no_assert)
 {
@@ -68,8 +66,7 @@ CSE_ALifeDynamicObject* alife_object(const CALifeSimulator* self, ALife::_OBJECT
 CSE_ALifeDynamicObject* alife_story_object(const CALifeSimulator* self, ALife::_STORY_ID id) { return (self->story_objects().object(id, true)); }
 
 template <typename _id_type>
-void generate_story_ids(STORY_PAIRS& result, _id_type INVALID_ID, LPCSTR section_name, LPCSTR INVALID_ID_STRING, LPCSTR invalid_id_description, LPCSTR invalid_id_redefinition,
-                        LPCSTR duplicated_id_description)
+void generate_story_ids(STORY_PAIRS& result, _id_type INVALID_ID, LPCSTR section_name, LPCSTR INVALID_ID_STRING, LPCSTR invalid_id_description, LPCSTR invalid_id_redefinition, LPCSTR duplicated_id_description)
 {
     result.clear();
 
@@ -145,8 +142,7 @@ CSE_Abstract* CALifeSimulator__spawn_item(CALifeSimulator* self, LPCSTR section,
     return (self->spawn_item(section, position, level_vertex_id, game_vertex_id, ALife::_OBJECT_ID(-1)));
 }
 
-CSE_Abstract* CALifeSimulator__spawn_item2(CALifeSimulator* self, LPCSTR section, const Fvector& position, u32 level_vertex_id, GameGraph::_GRAPH_ID game_vertex_id,
-                                           ALife::_OBJECT_ID id_parent)
+CSE_Abstract* CALifeSimulator__spawn_item2(CALifeSimulator* self, LPCSTR section, const Fvector& position, u32 level_vertex_id, GameGraph::_GRAPH_ID game_vertex_id, ALife::_OBJECT_ID id_parent)
 {
     if (id_parent == ALife::_OBJECT_ID(-1))
         return (self->spawn_item(section, position, level_vertex_id, game_vertex_id, id_parent));
@@ -179,11 +175,8 @@ CSE_Abstract* CALifeSimulator__spawn_item2(CALifeSimulator* self, LPCSTR section
     return (self->server().Process_spawn(packet, clientID));
 }
 
-CSE_Abstract* CALifeSimulator__spawn_ammo(CALifeSimulator* self, LPCSTR section, const Fvector& position, u32 level_vertex_id, GameGraph::_GRAPH_ID game_vertex_id,
-                                          ALife::_OBJECT_ID id_parent, int ammo_to_spawn)
+CSE_Abstract* CALifeSimulator__spawn_ammo(CALifeSimulator* self, LPCSTR section, const Fvector& position, u32 level_vertex_id, GameGraph::_GRAPH_ID game_vertex_id, ALife::_OBJECT_ID id_parent, int ammo_to_spawn)
 {
-    //	if (id_parent == ALife::_OBJECT_ID(-1))
-    //		return							(self->spawn_item(section,position,level_vertex_id,game_vertex_id,id_parent));
     CSE_ALifeDynamicObject* object = 0;
     if (id_parent != ALife::_OBJECT_ID(-1))
     {
@@ -239,7 +232,6 @@ ALife::_SPAWN_ID CALifeSimulator__spawn_id(CALifeSimulator* self, ALife::_SPAWN_
 void CALifeSimulator__release(CALifeSimulator* self, CSE_Abstract* object, bool)
 {
     VERIFY(self);
-    //	self->release						(object,true);
 
     THROW(object);
 
@@ -297,26 +289,16 @@ bool dont_has_info(const CALifeSimulator* self, const ALife::_OBJECT_ID& id, LPC
     return (!has_info(self, id, info_id));
 }
 
-// void disable_info_portion						(const CALifeSimulator *self, const ALife::_OBJECT_ID &id)
-//{
-//	THROW								(self);
-// }
-
-// void give_info_portion							(const CALifeSimulator *self, const ALife::_OBJECT_ID &id)
-//{
-//	THROW								(self);
-// }
-
-
 void CALifeSimulator::script_register(lua_State* L)
 {
     module(L)[class_<CALifeSimulator>("alife_simulator")
                   .def("valid_object_id", &valid_object_id)
                   .def("level_id", &get_level_id)
                   .def("level_name", &get_level_name)
-                  .def("object", (CSE_ALifeDynamicObject * (*)(const CALifeSimulator*, ALife::_OBJECT_ID))(alife_object))
-                  .def("object", (CSE_ALifeDynamicObject * (*)(const CALifeSimulator*, ALife::_OBJECT_ID, bool))(alife_object))
-                  .def("story_object", (CSE_ALifeDynamicObject * (*)(const CALifeSimulator*, ALife::_STORY_ID))(alife_story_object))
+                  .def("object", (CSE_ALifeDynamicObject* (*)(const CALifeSimulator*, ALife::_OBJECT_ID))(alife_object))
+                  .def("object", (CSE_ALifeDynamicObject* (*)(const CALifeSimulator*, ALife::_OBJECT_ID, bool))(alife_object))
+				  .def("object", (CSE_ALifeDynamicObject* (*) (const CALifeSimulator*, LPCSTR))(alife_object))
+                  .def("story_object", (CSE_ALifeDynamicObject* (*)(const CALifeSimulator*, ALife::_STORY_ID))(alife_story_object))
                   .def("set_switch_online", (void (CALifeSimulator::*)(ALife::_OBJECT_ID, bool))(&CALifeSimulator::set_switch_online))
                   .def("set_switch_offline", (void (CALifeSimulator::*)(ALife::_OBJECT_ID, bool))(&CALifeSimulator::set_switch_offline))
                   .def("set_interactive", (void (CALifeSimulator::*)(ALife::_OBJECT_ID, bool))(&CALifeSimulator::set_interactive))
@@ -368,8 +350,7 @@ void CALifeSimulator::script_register(lua_State* L)
 
     {
         if (spawn_story_ids.empty())
-            generate_story_ids(spawn_story_ids, INVALID_SPAWN_STORY_ID, "spawn_story_ids", "INVALID_SPAWN_STORY_ID", "Invalid spawn story id description (contains spaces)!",
-                               "INVALID_SPAWN_STORY_ID redifinition!", "Duplicated spawn story id description!");
+            generate_story_ids(spawn_story_ids, INVALID_SPAWN_STORY_ID, "spawn_story_ids", "INVALID_SPAWN_STORY_ID", "Invalid spawn story id description (contains spaces)!", "INVALID_SPAWN_STORY_ID redifinition!", "Duplicated spawn story id description!");
 
         luabind::class_<class_exporter<class_exporter<CALifeSimulator>>> instance("spawn_story_ids");
 
@@ -379,38 +360,3 @@ void CALifeSimulator::script_register(lua_State* L)
         luabind::module(L)[std::move(instance)];
     }
 }
-
-#if 0 // def DEBUG
-struct dummy {
-    int count;
-    lua_State* state;
-    int ref;
-};
-
-void CALifeSimulator::validate			()
-{
-	typedef CALifeSpawnRegistry::SPAWN_GRAPH::const_vertex_iterator	const_vertex_iterator;
-	const_vertex_iterator		I = spawns().spawns().vertices().begin();
-	const_vertex_iterator		E = spawns().spawns().vertices().end();
-	for ( ; I != E; ++I) {
-		luabind::wrap_base		*base = smart_cast<luabind::wrap_base*>(&(*I).second->data()->object());
-		if (!base)
-			continue;
-
-		if (!base->m_self.m_impl)
-			continue;
-
-		dummy					*_dummy = (dummy*)((void*)base->m_self.m_impl);
-		lua_State				**_state = &_dummy->state;
-		VERIFY2					(
-			base->m_self.state(),
-			make_string(
-				"0x%08x name[%s] name_replace[%s]",
-				*(int*)&_state,
-				(*I).second->data()->object().name(),
-				(*I).second->data()->object().name_replace()
-			)
-		);
-	}
-}
-#endif // DEBUG

@@ -4,6 +4,7 @@
 #include "../encyclopedia_article_defs.h"
 
 class CInventoryOwner;
+class CUIFactionWarWnd;
 class CUIFrameLineWnd;
 class CUI3tButton;
 class CUITabControl;
@@ -63,6 +64,7 @@ protected:
 
 public:
     CUITaskWnd* pUITaskWnd;
+    CUIFactionWarWnd* pUIFactionWarWnd;
     CUIRankingWnd* pUIRankingWnd;
     CUILogsWnd* pUILogsWnd;
     CUIEncyclopediaWnd* pUIEncyclopediaWnd;

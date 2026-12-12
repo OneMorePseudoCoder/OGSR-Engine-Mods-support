@@ -24,6 +24,7 @@
 #include "UIHint.h"
 #include "UIBtnHint.h"
 #include "UITaskWnd.h"
+#include "UIFactionWarWnd.h"
 #include "UIRankingWnd.h"
 #include "UILogsWnd.h"
 #include "UIEncyclopediaWnd.h"
@@ -38,6 +39,7 @@ void RearrangeTabButtons(CUITabControl* pTab);
 CUIPdaWnd::CUIPdaWnd()
 {
     pUITaskWnd = nullptr;
+    pUIFactionWarWnd = nullptr;
     pUIRankingWnd = nullptr;
     pUILogsWnd = nullptr;
     pUIEncyclopediaWnd = nullptr;
@@ -48,6 +50,7 @@ CUIPdaWnd::CUIPdaWnd()
 CUIPdaWnd::~CUIPdaWnd()
 {
     delete_data(pUITaskWnd);
+    delete_data(pUIFactionWarWnd);
     delete_data(pUIRankingWnd);
     delete_data(pUILogsWnd);
     delete_data(pUIEncyclopediaWnd);
@@ -82,9 +85,9 @@ void CUIPdaWnd::Init()
     pUITaskWnd->hint_wnd = m_hint_wnd;
     pUITaskWnd->Init();
 
-    //-	pUIFactionWarWnd				= xr_new<CUIFactionWarWnd>();
-    //-	pUIFactionWarWnd->hint_wnd		= m_hint_wnd;
-    //-	pUIFactionWarWnd->Init			();
+    pUIFactionWarWnd = xr_new<CUIFactionWarWnd>();
+    pUIFactionWarWnd->hint_wnd = m_hint_wnd;
+    pUIFactionWarWnd->Init();
 
     pUIRankingWnd = xr_new<CUIRankingWnd>();
     pUIRankingWnd->Init();
@@ -104,29 +107,30 @@ void CUIPdaWnd::Init()
     UINoice = xr_new<CUIStatic>();
     UINoice->SetAutoDelete(true);
     CUIXmlInit::InitStatic(uiXml, "noice_static", 0, UINoice);
-
-    //	RearrangeTabButtons		(UITabControl);
 }
 
 void CUIPdaWnd::SendMessage(CUIWindow* pWnd, s16 msg, void* pData)
 {
     switch (msg)
     {
-    case TAB_CHANGED: {
+    case TAB_CHANGED: 
+	{
         if (pWnd == UITabControl)
         {
             SetActiveSubdialog(UITabControl->GetActiveId());
         }
         break;
     }
-    case BUTTON_CLICKED: {
+    case BUTTON_CLICKED: 
+	{
         if (pWnd == m_btn_close)
         {
             HideDialog();
         }
         break;
     }
-    default: {
+    default: 
+	{
         R_ASSERT(m_pActiveDialog);
         m_pActiveDialog->SendMessage(pWnd, msg, pData);
     }
@@ -190,6 +194,10 @@ void CUIPdaWnd::SetActiveSubdialog(const shared_str& section)
     if (section == "eptTasks")
     {
         m_pActiveDialog = pUITaskWnd;
+    }
+    else if (section == "eptFractionWar")
+    {
+   		m_pActiveDialog = pUIFactionWarWnd;
     }
     else if (section == "eptRanking")
     {
@@ -265,6 +273,10 @@ void CUIPdaWnd::DrawHint()
     {
         pUITaskWnd->DrawHint();
     }
+    else if (m_pActiveDialog == pUIFactionWarWnd)
+    {
+		pUIFactionWarWnd->Draw();
+    }
     else if (m_pActiveDialog == pUIRankingWnd)
     {
         pUIRankingWnd->DrawHint();
@@ -296,6 +308,8 @@ void CUIPdaWnd::Reset()
 
     if (pUITaskWnd)
         pUITaskWnd->ResetAll();
+    if (pUIFactionWarWnd)	
+		pUIFactionWarWnd->ResetAll();
     if (pUIRankingWnd)
         pUIRankingWnd->ResetAll();
     if (pUILogsWnd)
