@@ -851,8 +851,72 @@ void StopBlendAnm(LPCSTR name, bool bForce) { g_player_hud->StopBlendAnm(name, b
 void StopAllBlendAnms(bool bForce) { g_player_hud->StopAllBlendAnms(bForce); }
 
 float SetBlendAnmTime(LPCSTR name, float time) { return g_player_hud->SetBlendAnmTime(name, time); }
-/////////
 
+void create_custom_timer(LPCSTR name, int start_value, int mode = 0)
+{
+    if (!Actor()->TimerManager)
+    {
+        ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+        return;
+    }
+
+    Actor()->TimerManager->CreateTimer(name, start_value, (ETimerMode)mode);
+}
+
+void start_custom_timer(LPCSTR name)
+{
+	if (!Actor()->TimerManager)
+	{
+		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+		return;
+	}
+
+	Actor()->TimerManager->StartTimer(name);
+}
+
+void stop_custom_timer(LPCSTR name)
+{
+	if (!Actor()->TimerManager)
+	{
+		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+		return;
+	}
+
+	Actor()->TimerManager->StopTimer(name);
+}
+
+void reset_custom_timer(LPCSTR name)
+{
+	if (!Actor()->TimerManager)
+	{
+		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+		return;
+	}
+
+	Actor()->TimerManager->ResetTimer(name);
+}
+
+void delete_custom_timer(LPCSTR name)
+{
+	if (!Actor()->TimerManager)
+	{
+		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+		return;
+	}
+
+	Actor()->TimerManager->DeleteTimer(name);
+}
+
+int get_custom_timer(LPCSTR name)
+{
+	if (!Actor()->TimerManager)
+	{
+		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError, "CUSTOM TIMER : TimerManager is NULL!");
+		return 0;
+	}
+
+	return Actor()->TimerManager->GetTimerValue(name);
+}
 
 void CLevel::script_register(lua_State* L)
 {
@@ -967,7 +1031,9 @@ void CLevel::script_register(lua_State* L)
         def("vertex_id", &vertex_id),
 
         def("game_id", &GameID), def("is_ray_intersect_sphere", &is_ray_intersect_sphere), def("get_target_obj", &g_get_target_obj), def("get_target_dist", &g_get_target_dist),
-        def("ray_query", &PerformRayQuery), def("get_current_ray_query", &GetCurrentRayQuery))],
+        def("ray_query", &PerformRayQuery), def("get_current_ray_query", &GetCurrentRayQuery),
+		
+		def("create_custom_timer", &create_custom_timer), def("start_custom_timer", &start_custom_timer), def("stop_custom_timer", &stop_custom_timer), def("reset_custom_timer", &reset_custom_timer), def("delete_custom_timer", &delete_custom_timer), def("get_custom_timer", &get_custom_timer))],
 
     module(L, "actor_stats")[(def("add_points", &add_actor_points), def("add_points_str", &add_actor_points_str), def("get_points", &get_actor_points))];
 

@@ -37,14 +37,12 @@
 #include "ai_space.h"
 #include "trade.h"
 #include "Inventory.h"
-// #include "Physics.h"
 #include "Level.h"
 #include "GamePersistent.h"
 #include "xrmessages.h"
 #include "string_table.h"
 #include "UsableScriptObject.h"
 #include "../xrCDB/cl_intersect.h"
-// #include "ExtendedGeom.h"
 #include "alife_registry_wrappers.h"
 #include "../Include/xrRender/Kinematics.h"
 #include "Artefact.h"
@@ -84,7 +82,6 @@ static float ICoincidenced = 0;
 extern float cammera_into_collision_shift;
 
 string32 ACTOR_DEFS::g_quick_use_slots[4]{};
-// skeleton
 
 static Fbox bbStandBox;
 static Fbox bbCrouchBox;
@@ -102,7 +99,7 @@ CActor::CActor() : CEntityAlive()
     cameras[eacFirstEye] = xr_new<CCameraFirstEye>(this);
     cameras[eacFirstEye]->Load("actor_firsteye_cam");
 
-    if constexpr (true /*strstr(Core.Params,"-psp")*/)
+    if constexpr (true)
         psActorFlags.set(AF_PSP, TRUE);
     else
         psActorFlags.set(AF_PSP, FALSE);
@@ -197,6 +194,8 @@ CActor::CActor() : CEntityAlive()
 
     m_disabled_hitmarks = false;
     m_inventory_disabled = false;
+	
+	TimerManager = nullptr;
 }
 
 CActor::~CActor()
@@ -224,6 +223,8 @@ CActor::~CActor()
     xr_delete(m_anims);
     xr_delete(m_vehicle_anims);
     xr_delete(pPickup);
+	
+	xr_delete(TimerManager);
 }
 
 void CActor::reinit()
@@ -252,6 +253,7 @@ void CActor::reload(LPCSTR section)
     memory().reload(section);
     m_location_manager->reload(section);
 }
+
 void set_box(LPCSTR section, CPHMovementControl& mc, u32 box_num)
 {
     Fbox bb;
@@ -267,53 +269,22 @@ void set_box(LPCSTR section, CPHMovementControl& mc, u32 box_num)
     bb.grow(vBOX_size);
     mc.SetBox(box_num, bb);
 }
+
 void CActor::Load(LPCSTR section)
 {
-    // Msg						("Loading actor: %s",section);
     inherited::Load(section);
     material().Load(section);
     CInventoryOwner::Load(section);
     m_location_manager->Load(section);
 
     OnDifficultyChanged();
-    //////////////////////////////////////////////////////////////////////////
+
     ISpatial* self = smart_cast<ISpatial*>(this);
     if (self)
     {
         self->spatial.type |= STYPE_VISIBLEFORAI;
         self->spatial.type &= ~STYPE_REACTTOSOUND;
     }
-    //////////////////////////////////////////////////////////////////////////
-
-    // m_PhysicMovementControl: General
-    // m_PhysicMovementControl->SetParent		(this);
-
-    /*
-    Fbox	bb;Fvector	vBOX_center,vBOX_size;
-    // m_PhysicMovementControl: BOX
-    vBOX_center= pSettings->r_fvector3	(section,"ph_box2_center"	);
-    vBOX_size	= pSettings->r_fvector3	(section,"ph_box2_size"		);
-    bb.set	(vBOX_center,vBOX_center); bb.grow(vBOX_size);
-    character_physics_support()->movement()->SetBox		(2,bb);
-
-    // m_PhysicMovementControl: BOX
-    vBOX_center= pSettings->r_fvector3	(section,"ph_box1_center"	);
-    vBOX_size	= pSettings->r_fvector3	(section,"ph_box1_size"		);
-    bb.set	(vBOX_center,vBOX_center); bb.grow(vBOX_size);
-    character_physics_support()->movement()->SetBox		(1,bb);
-
-    // m_PhysicMovementControl: BOX
-    vBOX_center= pSettings->r_fvector3	(section,"ph_box0_center"	);
-    vBOX_size	= pSettings->r_fvector3	(section,"ph_box0_size"		);
-    bb.set	(vBOX_center,vBOX_center); bb.grow(vBOX_size);
-    character_physics_support()->movement()->SetBox		(0,bb);
-    */
-
-    //// m_PhysicMovementControl: Foots
-    // Fvector	vFOOT_center= pSettings->r_fvector3	(section,"ph_foot_center"	);
-    // Fvector	vFOOT_size	= pSettings->r_fvector3	(section,"ph_foot_size"		);
-    // bb.set	(vFOOT_center,vFOOT_center); bb.grow(vFOOT_size);
-    ////m_PhysicMovementControl->SetFoots	(vFOOT_center,vFOOT_size);
 
     // m_PhysicMovementControl: Crash speed and mass
     float cs_min = pSettings->r_float(section, "ph_crash_speed_min");
@@ -382,11 +353,7 @@ void CActor::Load(LPCSTR section)
         m_DangerSnd.create(pSettings->r_string(section, "heavy_danger_snd"), st_Effect, SOUND_TYPE_MONSTER_INJURING);
     }
 
-    // SIMP: это, мне кажется, лишнее.
-    //if (psActorFlags.test(AF_PSP))
-    //    cam_Set(eacLookAt);
-    //else
-        cam_Set(eacFirstEye);
+    cam_Set(eacFirstEye);
 
     // sheduler
     shedule.t_min = shedule.t_max = 1;
@@ -408,7 +375,7 @@ void CActor::Load(LPCSTR section)
 
     invincibility_fire_shield_1st = READ_IF_EXISTS(pSettings, r_string, section, "Invincibility_Shield_1st", 0);
     invincibility_fire_shield_3rd = READ_IF_EXISTS(pSettings, r_string, section, "Invincibility_Shield_3rd", 0);
-    //-----------------------------------------
+
     m_AutoPickUp_AABB = READ_IF_EXISTS(pSettings, r_fvector3, section, "AutoPickUp_AABB", Fvector().set(0.02f, 0.02f, 0.02f));
     m_AutoPickUp_AABB_Offset = READ_IF_EXISTS(pSettings, r_fvector3, section, "AutoPickUp_AABB_offs", Fvector().set(0, 0, 0));
 
@@ -420,8 +387,11 @@ void CActor::Load(LPCSTR section)
     m_sCarCharacterUseAction = "car_character_use";
     m_sInventoryItemUseAction = "inventory_item_use";
     m_sInventoryBoxUseAction = "inventory_box_use";
-    //---------------------------------------------------------------------
+
     m_sHeadShotParticle = READ_IF_EXISTS(pSettings, r_string, section, "HeadShotParticle", 0);
+
+	if (!TimerManager)
+		TimerManager = xr_new<CTimerManager>();
 
     CurrentHeight = CameraHeight();
 }
@@ -491,7 +461,6 @@ void CActor::Hit(SHit* pHDS)
     // slow actor, only when he gets hit
     m_hit_slowmo = conditions().HitSlowmo(pHDS);
 
-    //---------------------------------------------------------------
     if ((Level().CurrentViewEntity() == this) && (HDS.hit_type == ALife::eHitTypeFireWound))
     {
         CObject* pLastHitter = Level().Objects.net_Find(m_iLastHitterID);
@@ -508,6 +477,7 @@ void CActor::Hit(SHit* pHDS)
             mstate_wishful &= ~mcSprint;
         }
     }
+
     if (!m_disabled_hitmarks)
     {
         bool b_fireWound = (pHDS->hit_type == ALife::eHitTypeFireWound || pHDS->hit_type == ALife::eHitTypeWound_2);
@@ -536,8 +506,7 @@ void CActor::Hit(SHit* pHDS)
 void CActor::HitMark(float P, Fvector dir, CObject* who_object, s16 element, Fvector position_in_bone_space, float impulse, ALife::EHitType hit_type_)
 {
     // hit marker
-    if (/*(hit_type==ALife::eHitTypeFireWound||hit_type==ALife::eHitTypeWound_2) && */
-        g_Alive() && Local() && (Level().CurrentEntity() == this))
+    if (g_Alive() && Local() && (Level().CurrentEntity() == this))
     {
         HUD().HitMarked(0, P, dir);
 
@@ -593,7 +562,6 @@ void CActor::HitMark(float P, Fvector dir, CObject* who_object, s16 element, Fve
         string64 sect_name;
         xr_sprintf(sect_name, "effector_fire_hit_%d", id);
         AddEffector(this, effFireHit, sect_name, P * 0.001f);
-
     } // if hit_type
 }
 
@@ -612,14 +580,14 @@ void CActor::HitSignal(float perc, Fvector& vLocalDir, CObject* who, s16 element
         auto* pK = smart_cast<IKinematics*>(pV);
         VERIFY(tpKinematics);
 #pragma todo("Dima to Dima : forward-back bone impulse direction has been determined incorrectly!")
-        MotionID motion_ID =
-            m_anims->m_normal.m_damage[iFloor(pK->LL_GetBoneInstance(element).get_param(1) + (angle_difference(r_model_yaw + r_model_yaw_delta, yaw) <= PI_DIV_2 ? 0 : 1))];
+        MotionID motion_ID = m_anims->m_normal.m_damage[iFloor(pK->LL_GetBoneInstance(element).get_param(1) + (angle_difference(r_model_yaw + r_model_yaw_delta, yaw) <= PI_DIV_2 ? 0 : 1))];
         float power_factor = perc / 100.f;
         clamp(power_factor, 0.f, 1.f);
         VERIFY(motion_ID.valid());
         tpKinematics->PlayFX(motion_ID, power_factor);
     }
 }
+
 void start_tutorial(LPCSTR name);
 void CActor::Die(CObject* who)
 {
@@ -734,8 +702,7 @@ void CActor::g_Physics(Fvector& _accel, float jump, float dt)
             SetHitInfo(this, nullptr, 0, Fvector().set(0, 0, 0), hdir);
             if (Level().CurrentControlEntity() == this)
             {
-                SHit HDS = SHit(character_physics_support()->movement()->gcontact_HealthLost,
-                                hdir, di->DamageInitiator(), character_physics_support()->movement()->ContactBone(), di->HitPos(), 0.f, di->HitType(), 0.0f, b_hit_initiated);
+                SHit HDS = SHit(character_physics_support()->movement()->gcontact_HealthLost, hdir, di->DamageInitiator(), character_physics_support()->movement()->ContactBone(), di->HitPos(), 0.f, di->HitType(), 0.0f, b_hit_initiated);
 
                 NET_Packet l_P;
                 HDS.GenHeader(GE_HIT, ID());
@@ -1002,17 +969,15 @@ void CActor::shedule_Update(u32 DT)
             else
             {
                 g_player_hud->detach_item_idx(0);
-                // Msg("---No active item in inventory(), item 0 detached.");
             }
         }
         else
         {
             g_player_hud->detach_all_items();
-            // Msg("---No hud view found, all items detached.");
         }
     }
 
-    if (/*m_holder ||*/ !getEnabled() || !Ready())
+    if (!getEnabled() || !Ready())
     {
         m_sDefaultObjAction = nullptr;
         inherited::shedule_Update(DT);
@@ -1028,12 +993,10 @@ void CActor::shedule_Update(u32 DT)
 
     Device.OnCameraUpdated(true);
 
-    //
     clamp(DT, 0u, 100u);
     float dt = float(DT) / 1000.f;
 
     // Check controls, create accel, prelimitary setup "mstate_real"
-
     if (Level().CurrentControlEntity() == this && !m_holder)
     {
         g_cl_CheckControls(mstate_wishful, NET_SavedAccel, NET_Jump, dt);
@@ -1048,8 +1011,6 @@ void CActor::shedule_Update(u32 DT)
         // Check for game-contacts
         Fvector C;
         float R;
-        // m_PhysicMovementControl->GetBoundingSphere	(C,R);
-
         Center(C);
         R = Radius();
         feel_touch_update(C, R);
@@ -1081,12 +1042,7 @@ void CActor::shedule_Update(u32 DT)
         // Этот код не должен быть взван
         R_ASSERT(0);
     }
-    /*
-        if (this == Level().CurrentViewEntity() && !m_holder)
-        {
-            UpdateMotionIcon		(mstate_real);
-        };
-    */
+
     NET_Jump = 0;
 
     inherited::shedule_Update(DT);
@@ -1121,7 +1077,6 @@ void CActor::shedule_Update(u32 DT)
             m_HeavyBreathSnd.stop();
         }
 
-        // -------------------------------
         float bs = conditions().BleedingSpeed();
         if (bs > 0.6f)
         {
@@ -1144,7 +1099,7 @@ void CActor::shedule_Update(u32 DT)
 
         if (!g_Alive() && m_BloodSnd._feedback())
             m_BloodSnd.stop();
-        // -------------------------------
+
         bs = conditions().GetZoneDanger();
         if (bs > 0.1f)
         {
@@ -1156,8 +1111,6 @@ void CActor::shedule_Update(u32 DT)
                 m_DangerSnd.set_position(snd_pos);
 
             float v = bs + 0.25f;
-            //			Msg( "bs            = %.2f", bs );
-
             m_DangerSnd.set_volume(v);
         }
         else
@@ -1257,6 +1210,11 @@ void CActor::shedule_Update(u32 DT)
     UpdateArtefactsOnBeltAndOutfit();
     if (!m_holder)
         m_pPhysics_support->in_shedule_Update(DT);
+	
+	if (TimerManager)
+	{
+		TimerManager->Update();
+	}
 }
 
 void CActor::renderable_Render(u32 context_id, IRenderable* root)
@@ -1335,39 +1293,8 @@ extern BOOL g_ShowAnimationInfo;
 
 void CActor::OnHUDDraw(CCustomHUD* hud, u32 context_id, IRenderable* root)
 {
-    // R_ASSERT(IsFocused());
     if (!m_FPCam || m_FPCam->hudEnabled)
         g_player_hud->render_hud(context_id, root);
-
-#if 0 // ndef NDEBUG
-	if (Level().CurrentControlEntity() == this && g_ShowAnimationInfo)
-	{
-		string128 buf;
-		UI().Font().pFontStat->SetColor	(0xffffffff);
-		UI().Font().pFontStat->OutSet		(170,530);
-		UI().Font().pFontStat->OutNext	("Position:      [%3.2f, %3.2f, %3.2f]",VPUSH(Position()));
-		UI().Font().pFontStat->OutNext	("Velocity:      [%3.2f, %3.2f, %3.2f]",VPUSH(m_PhysicMovementControl->GetVelocity()));
-		UI().Font().pFontStat->OutNext	("Vel Magnitude: [%3.2f]",m_PhysicMovementControl->GetVelocityMagnitude());
-		UI().Font().pFontStat->OutNext	("Vel Actual:    [%3.2f]",m_PhysicMovementControl->GetVelocityActual());
-		switch (m_PhysicMovementControl->Environment())
-		{
-		case CPHMovementControl::peOnGround:	xr_strcpy(buf,"ground");			break;
-		case CPHMovementControl::peInAir:		xr_strcpy(buf,"air");				break;
-		case CPHMovementControl::peAtWall:		xr_strcpy(buf,"wall");				break;
-		}
-		UI().Font().pFontStat->OutNext	(buf);
-
-		if (IReceived != 0)
-		{
-			float Size = 0;
-			Size = UI().Font().pFontStat->GetSize();
-			UI().Font().pFontStat->SetSize(Size*2);
-			UI().Font().pFontStat->SetColor	(0xffff0000);
-			UI().Font().pFontStat->OutNext ("Input :		[%3.2f]", ICoincidenced/IReceived * 100.0f);
-			UI().Font().pFontStat->SetSize(Size);
-		};
-	};
-#endif
 }
 
 void CActor::RenderIndicator(Fvector dpos, float r1, float r2, const ui_shader& IndShader)
@@ -1404,20 +1331,9 @@ void CActor::RenderIndicator(Fvector dpos, float r1, float r2, const ui_shader& 
     UIRender->PushPoint(a.x + pos.x, a.y + pos.y, a.z + pos.z, 0xffffffff, 0.f, 0.f);
     UIRender->PushPoint(c.x + pos.x, c.y + pos.y, c.z + pos.z, 0xffffffff, 1.f, 1.f);
     UIRender->PushPoint(b.x + pos.x, b.y + pos.y, b.z + pos.z, 0xffffffff, 1.f, 0.f);
-    // pv->set         (d.x+pos.x,d.y+pos.y,d.z+pos.z, 0xffffffff, 0.f,1.f);        pv++;
-    // pv->set         (a.x+pos.x,a.y+pos.y,a.z+pos.z, 0xffffffff, 0.f,0.f);        pv++;
-    // pv->set         (c.x+pos.x,c.y+pos.y,c.z+pos.z, 0xffffffff, 1.f,1.f);        pv++;
-    // pv->set         (b.x+pos.x,b.y+pos.y,b.z+pos.z, 0xffffffff, 1.f,0.f);        pv++;
-    //  render
-    // dwCount 				= u32(pv-pv_start);
-    // RCache.Vertex.Unlock	(dwCount,hFriendlyIndicator->vb_stride);
 
     UIRender->CacheSetXformWorld(Fidentity);
-    // RCache.set_xform_world		(Fidentity);
     UIRender->SetShader(*IndShader);
-    // RCache.set_Shader			(IndShader);
-    // RCache.set_Geometry			(hFriendlyIndicator);
-    // RCache.Render	   			(D3DPT_TRIANGLESTRIP,dwOffset,0, dwCount, 0, 2);
     UIRender->FlushPrimitive();
 };
 
@@ -1447,7 +1363,7 @@ void CActor::RenderText(LPCSTR Text, Fvector dpos, float* pdup, u32 color)
     CGameFont* pFont = UI().Font().pFontArial14;
     if (!pFont)
         return;
-    //	float OldFontSize = pFont->GetHeight	();
+
     float delta_up = 0.0f;
     if (size < mid_size)
         delta_up = upsize;
@@ -1456,8 +1372,7 @@ void CActor::RenderText(LPCSTR Text, Fvector dpos, float* pdup, u32 color)
     dpos.y += delta_up;
     if (size > mid_size)
         size = mid_size;
-    //	float NewFontSize = size/mid_size * fontsize;
-    //------------------------------------------------
+
     M.c.y += dpos.y;
 
     Fvector4 v_res;
@@ -1473,10 +1388,8 @@ void CActor::RenderText(LPCSTR Text, Fvector dpos, float* pdup, u32 color)
 
     pFont->SetAligment(CGameFont::alCenter);
     pFont->SetColor(color);
-    //	pFont->SetHeight	(NewFontSize);
     pFont->Out(x, y, Text);
-    //-------------------------------------------------
-    //	pFont->SetHeight(OldFontSize);
+
     *pdup = delta_up;
 };
 
@@ -1486,7 +1399,6 @@ void CActor::SetPhPosition(const Fmatrix& transform)
     {
         character_physics_support()->movement()->SetPosition(transform.c);
     }
-    // else m_phSkeleton->S
 }
 
 void CActor::ForceTransform(const Fmatrix& m)
@@ -1711,7 +1623,7 @@ bool CActor::use_center_to_aim() const { return (!!(mstate_real & mcCrouch)); }
 bool CActor::can_attach(const CInventoryItem* inventory_item) const
 {
     const CAttachableItem* item = smart_cast<const CAttachableItem*>(inventory_item);
-    if (!item || /*!item->enabled() ||*/ !item->can_be_attached())
+    if (!item || !item->can_be_attached())
         return (false);
 
     // можно ли присоединять объекты такого типа
@@ -1749,7 +1661,7 @@ bool CActor::is_on_ground() { return (character_physics_support()->movement()->E
 
 bool CActor::is_ai_obstacle() const
 {
-    return (false); // true);
+    return false;
 }
 
 float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
@@ -1757,7 +1669,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
     float res = 0.0f;
     switch (type)
     {
-    case ALife::eHealthRestoreSpeed: {
+    case ALife::eHealthRestoreSpeed: 
+	{
         res = conditions().change_v().m_fV_HealthRestore;
         res += conditions().V_SatietyHealth() * ((conditions().GetSatiety() > 0.0f) ? 1.0f : -1.0f);
 
@@ -1778,7 +1691,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
         }
         break;
     }
-    case ALife::eRadiationRestoreSpeed: {
+    case ALife::eRadiationRestoreSpeed: 
+	{
         TIItemContainer::iterator itb = inventory().m_belt.begin();
         TIItemContainer::iterator ite = inventory().m_belt.end();
         for (; itb != ite; ++itb)
@@ -1796,7 +1710,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
         }
         break;
     }
-    case ALife::eSatietyRestoreSpeed: {
+    case ALife::eSatietyRestoreSpeed: 
+	{
         res = conditions().V_Satiety();
 
         TIItemContainer::iterator itb = inventory().m_belt.begin();
@@ -1816,7 +1731,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
         }
         break;
     }
-    case ALife::eThirstRestoreSpeed: {
+    case ALife::eThirstRestoreSpeed: 
+	{
         res = conditions().V_Thirst();
 
         TIItemContainer::iterator itb = inventory().m_belt.begin();
@@ -1834,7 +1750,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
             res += outfit->m_fThirstRestoreSpeed;
         break;
     }
-    case ALife::ePowerRestoreSpeed: {
+    case ALife::ePowerRestoreSpeed: 
+	{
         res = conditions().GetSatietyPower();
 
         TIItemContainer::iterator itb = inventory().m_belt.begin();
@@ -1858,7 +1775,8 @@ float CActor::GetRestoreSpeed(ALife::EConditionRestoreType const& type)
             res /= 0.5f;
         break;
     }
-    case ALife::eBleedingRestoreSpeed: {
+    case ALife::eBleedingRestoreSpeed: 
+	{
         res = conditions().change_v().m_fV_WoundIncarnation;
 
         TIItemContainer::iterator itb = inventory().m_belt.begin();
@@ -1921,29 +1839,19 @@ bool CActor::is_actor_climb() { return mstate_real & (mcAnyAction | mcCrouch | m
 
 bool CActor::is_actor_walking()
 {
-    bool run = false;
-    if (mstate_real & mcAccel)
-        run = /* psActorFlags.test(AF_ALWAYSRUN) ? false : */ true;
-    else
-        run = /* psActorFlags.test(AF_ALWAYSRUN) ? true : */ false;
+    bool run = mstate_real & mcAccel ? true : false;
     return ((mstate_real & (mcJump | mcFall | mcLanding | mcLanding2 | mcCrouch | mcClimb | mcSprint)) || run) ? false : mstate_real & mcAnyMove ? true : false;
 }
 
 bool CActor::is_actor_running()
 {
-    bool run = false;
-    if (mstate_real & mcAccel)
-        run = /* psActorFlags.test(AF_ALWAYSRUN) ? false : */ true;
-    else
-        run = /* psActorFlags.test(AF_ALWAYSRUN) ? true : */ false;
+    bool run = mstate_real & mcAccel ? true : false;
     return mstate_real & (mcJump | mcFall | mcLanding | mcLanding2 | mcLookout | mcCrouch | mcClimb | mcSprint) ? false : (mstate_real & mcAnyMove && run) ? true : false;
 }
 
 bool CActor::is_actor_sprinting()
 {
-    return mstate_real & (mcJump | mcFall | mcLanding | mcLanding2 | mcLookout | mcCrouch | mcAccel | mcClimb) ? false :
-        (mstate_real & (mcFwd | mcLStrafe | mcRStrafe) && mstate_real & mcSprint)                              ? true :
-                                                                                                                 false;
+    return mstate_real & (mcJump | mcFall | mcLanding | mcLanding2 | mcLookout | mcCrouch | mcAccel | mcClimb) ? false : (mstate_real & (mcFwd | mcLStrafe | mcRStrafe) && mstate_real & mcSprint) ? true : false;
 }
 
 bool CActor::is_actor_crouching()

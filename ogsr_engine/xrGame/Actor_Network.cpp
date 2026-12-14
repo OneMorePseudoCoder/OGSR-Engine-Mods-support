@@ -101,32 +101,25 @@ void CActor::net_Export(NET_Packet& P) // export to server
     P.w_u32(Level().timeServer());
     P.w_u8(flags);
     Fvector p = Position();
-    P.w_vec3(p); // Position());
+    P.w_vec3(p);
 
-    P.w_float /*w_angle8*/ (angle_normalize(r_model_yaw)); // Device.vCameraDirection.getH());//
-    P.w_float /*w_angle8*/ (angle_normalize(unaffected_r_torso.yaw)); //(r_torso.yaw);
-    P.w_float /*w_angle8*/ (angle_normalize(unaffected_r_torso.pitch)); //(r_torso.pitch);
-    P.w_float /*w_angle8*/ (angle_normalize(unaffected_r_torso.roll)); //(r_torso.roll);
+    P.w_float(angle_normalize(r_model_yaw));
+    P.w_float(angle_normalize(unaffected_r_torso.yaw));
+    P.w_float(angle_normalize(unaffected_r_torso.pitch));
+    P.w_float(angle_normalize(unaffected_r_torso.roll));
     P.w_u8(u8(g_Team()));
     P.w_u8(u8(g_Squad()));
     P.w_u8(u8(g_Group()));
 
-    // CSE_ALifeCreatureTrader
-    //	P.w_float			(inventory().TotalWeight());
-    //	P.w_u32				(m_dwMoney);
-
     // CSE_ALifeCreatureActor
-
     u16 ms = (u16)(mstate_real & 0x0000ffff);
     P.w_u16(u16(ms));
     P.w_sdir(NET_SavedAccel);
     Fvector v = character_physics_support()->movement()->GetVelocity();
-    P.w_sdir(v); // m_PhysicMovementControl.GetVelocity());
-    //	P.w_float_q16		(fArmor,-500,1000);
+    P.w_sdir(v);
     P.w_float(g_Radiation());
 
     P.w_u8(u8(inventory().GetActiveSlot()));
-    /////////////////////////////////////////////////
     u16 NumItems = PHGetSyncItemsNumber();
 
     if (H_Parent() || (GameID() == eGameIDSingle))
@@ -174,6 +167,7 @@ static void w_vec_q8(NET_Packet& P, const Fvector& vec, const Fvector& min, cons
     P.w_float_q8(vec.y, min.y, max.y);
     P.w_float_q8(vec.z, min.z, max.z);
 }
+
 static void r_vec_q8(NET_Packet& P, Fvector& vec, const Fvector& min, const Fvector& max)
 {
     P.r_float_q8(vec.x, min.x, max.x);
@@ -184,38 +178,17 @@ static void r_vec_q8(NET_Packet& P, Fvector& vec, const Fvector& min, const Fvec
     clamp(vec.y, min.y, max.y);
     clamp(vec.z, min.z, max.z);
 }
+
 static void w_qt_q8(NET_Packet& P, const Fquaternion& q)
 {
-    // Fvector Q;
-    // Q.set(q.x,q.y,q.z);
-    // if(q.w<0.f)	Q.invert();
-    // P.w_float_q8(Q.x,-1.f,1.f);
-    // P.w_float_q8(Q.y,-1.f,1.f);
-    // P.w_float_q8(Q.z,-1.f,1.f);
-    ///////////////////////////////////////////////////
     P.w_float_q8(q.x, -1.f, 1.f);
     P.w_float_q8(q.y, -1.f, 1.f);
     P.w_float_q8(q.z, -1.f, 1.f);
     P.w_float_q8(q.w, -1.f, 1.f);
-
-    ///////////////////////////////////////////
-
-    // P.w_float_q8(q.x,-1.f,1.f);
-    // P.w_float_q8(q.y,-1.f,1.f);
-    // P.w_float_q8(q.z,-1.f,1.f);
-    // P.w(sign())
 }
+
 static void r_qt_q8(NET_Packet& P, Fquaternion& q)
 {
-    //// x^2 + y^2 + z^2 + w^2 = 1
-    // P.r_float_q8(q.x,-1.f,1.f);
-    // P.r_float_q8(q.y,-1.f,1.f);
-    // P.r_float_q8(q.z,-1.f,1.f);
-    // float w2=1.f-q.x*q.x-q.y*q.y-q.z*q.z;
-    // w2=w2<0.f ? 0.f : w2;
-    // q.w=_sqrt(w2);
-    /////////////////////////////////////////////////////
-    ///////////////////////////////////////////////////
     P.r_float_q8(q.x, -1.f, 1.f);
     P.r_float_q8(q.y, -1.f, 1.f);
     P.r_float_q8(q.z, -1.f, 1.f);
@@ -257,12 +230,11 @@ static void UpdateLimits(Fvector& p, Fvector& min, Fvector& max)
 
 void CActor::net_ExportDeadBody(NET_Packet& P)
 {
-    /////////////////////////////
     Fvector min, max;
 
     min.set(F_MAX, F_MAX, F_MAX);
     max.set(-F_MAX, -F_MAX, -F_MAX);
-    /////////////////////////////////////
+
     u16 bones_number = PHGetSyncItemsNumber();
     for (u16 i = 0; i < bones_number; i++)
     {
@@ -286,11 +258,9 @@ void CActor::net_ExportDeadBody(NET_Packet& P)
     {
         SPHNetState state;
         PHGetSyncItem(i)->get_State(state);
-        //		state.net_Save(P,min,max);
         w_vec_q8(P, state.position, min, max);
         w_qt_q8(P, state.quaternion);
 
-        //---------------------------------
         Fvector px = state.linear_vel;
         px.div(10.0f);
         px.add(state.position);
@@ -322,18 +292,14 @@ void CActor::net_Import_Base(NET_Packet& P)
     // CSE_ALifeCreatureAbstract
     float health;
     P.r_float(health);
-    //------------------------------------------------
     P.r_u32(N.dwTimeStamp);
-    //---------------------------------------------
-
-    //---------------------------------------------
 
     P.r_u8(flags);
     P.r_vec3(N.p_pos);
-    P.r_float /*r_angle8*/ (N.o_model);
-    P.r_float /*r_angle8*/ (N.o_torso.yaw);
-    P.r_float /*r_angle8*/ (N.o_torso.pitch);
-    P.r_float /*r_angle8*/ (N.o_torso.roll);
+    P.r_float(N.o_model);
+    P.r_float(N.o_torso.yaw);
+    P.r_float(N.o_torso.pitch);
+    P.r_float(N.o_torso.roll);
 
     if (N.o_torso.roll > PI)
         N.o_torso.roll -= PI_MUL_2;
@@ -342,10 +308,6 @@ void CActor::net_Import_Base(NET_Packet& P)
     id_Squad = P.r_u8();
     id_Group = P.r_u8();
 
-    // CSE_ALifeCreatureTrader
-    //	P.r_float			(fDummy);
-    //	m_dwMoney =			P.r_u32();
-
     // CSE_ALifeCreatureActor
     P.r_u16(tmp);
     N.mstate = u32(tmp);
@@ -353,12 +315,10 @@ void CActor::net_Import_Base(NET_Packet& P)
     P.r_sdir(N.p_velocity);
     float fRRadiation;
     P.r_float(fRRadiation);
-    //------------------------------------------------
 
     u8 ActiveSlot;
     P.r_u8(ActiveSlot);
 
-    //-------------------------------------------------
     if (!NET.empty() && N.dwTimeStamp < NET.back().dwTimeStamp)
         return;
 
@@ -372,9 +332,8 @@ void CActor::net_Import_Base(NET_Packet& P)
         if (NET.size() > 5)
             NET.pop_front();
     }
-    //-----------------------------------------------
+
     net_Import_Base_proceed();
-    //-----------------------------------------------
 };
 
 void CActor::net_Import_Base_proceed()
@@ -384,7 +343,6 @@ void CActor::net_Import_Base_proceed()
         setVisible((BOOL)!HUDview());
         setEnabled(TRUE);
     };
-    //---------------------------------------------
 
     if (Remote())
         return;
@@ -407,20 +365,16 @@ void CActor::net_Import_Physic(NET_Packet& P)
         {
             SPHNetState state, stateL;
             PHGetSyncItem(i)->get_State(state);
-            //			stateL.net_Load(P, min, max);
             r_vec_q8(P, stateL.position, min, max);
             r_qt_q8(P, stateL.quaternion);
-            //---------------------------------------
             r_vec_q8(P, stateL.linear_vel, min, max);
             stateL.linear_vel.sub(stateL.position);
             stateL.linear_vel.mul(10.0f);
-            //---------------------------------------
             state.position = stateL.position;
             state.previous_position = stateL.position;
             state.quaternion = stateL.quaternion;
             state.previous_quaternion = stateL.quaternion;
             state.linear_vel = stateL.linear_vel;
-            //---------------------------------------
             m_States.push_back(state);
         };
     }
@@ -526,51 +480,37 @@ BOOL CActor::net_Spawn(CSE_Abstract* DC)
     CSE_ALifeTraderAbstract* pTA = smart_cast<CSE_ALifeTraderAbstract*>(e);
     set_money(pTA->m_dwMoney, false);
 
-    //.	if(	TRUE == E->s_flags.test(M_SPAWN_OBJECT_LOCAL) && TRUE == E->s_flags.is(M_SPAWN_OBJECT_ASPLAYER))
-    //.		CurrentGameUI()->UIMainIngameWnd->m_artefactPanel->InitIcons(m_ArtefactsOnBelt);
-
-    // mstate_wishful = E->mstate;
     mstate_wishful = 0;
     mstate_wishful = E->mstate & (mcCrouch | mcAccel);
     mstate_old = mstate_real = mstate_wishful;
     set_state_box(mstate_real);
     m_pPhysics_support->in_NetSpawn(e);
 
-    // set_state_box( mstate_real );
-    // character_physics_support()->movement()->ActivateBox	(0);
     if (E->m_holderID != u16(-1))
     {
         character_physics_support()->movement()->DestroyCharacter();
     }
+
     if (m_bOutBorder)
         character_physics_support()->movement()->setOutBorder();
+
     r_torso_tgt_roll = 0;
 
     r_model_yaw = E->o_torso.yaw;
     r_torso.yaw = E->o_torso.yaw;
     r_torso.pitch = E->o_torso.pitch;
-    r_torso.roll = 0.0f; // E->o_Angle.z;
+    r_torso.roll = 0.0f;
 
     unaffected_r_torso.yaw = r_torso.yaw;
     unaffected_r_torso.pitch = r_torso.pitch;
     unaffected_r_torso.roll = r_torso.roll;
 
-    // SIMP: это, мне кажется, лишнее.
-    // if( psActorFlags.test(AF_PSP) )
-    //	cam_Set(eacLookAt);
-    // else
-        cam_Set(eacFirstEye);
+    cam_Set(eacFirstEye);
 
-    cam_Active()->Set(-E->o_torso.yaw, E->o_torso.pitch, 0); // E->o_Angle.z);
+    cam_Active()->Set(-E->o_torso.yaw, E->o_torso.pitch, 0);
 
-    // *** movement state - respawn
-    // mstate_wishful			= 0;
-    // mstate_real				= 0;
-    // mstate_old				= 0;
     m_bJumpKeyPressed = FALSE;
-    //
-    //	m_bJumpKeyPressed = ((mstate_wishful&mcJump)!=0);
-    //
+
     NET_SavedAccel.set(0, 0, 0);
     NET_WasInterpolating = TRUE;
 
@@ -581,10 +521,9 @@ BOOL CActor::net_Spawn(CSE_Abstract* DC)
     m_hit_slowmo = 0.f;
 
     OnChangeVisual();
-    //----------------------------------
+
     m_bAllowDeathRemove = false;
 
-    //	m_bHasUpdate = false;
     m_bInInterpolation = false;
     m_bInterpolate = false;
 
@@ -600,12 +539,10 @@ BOOL CActor::net_Spawn(CSE_Abstract* DC)
 
     smart_cast<IKinematics*>(Visual())->CalculateBones();
 
-    //--------------------------------------------------------------
     inventory().SetPrevActiveSlot(NO_ACTIVE_SLOT);
 
-    //-------------------------------------
     m_States.clear();
-    //-------------------------------------
+
     if (!g_Alive())
     {
         mstate_wishful &= ~mcAnyMove;
@@ -620,8 +557,7 @@ BOOL CActor::net_Spawn(CSE_Abstract* DC)
     m_holder_id = E->m_holderID;
     if (E->m_holderID != ALife::_OBJECT_ID(-1))
         Level().client_spawn_manager().add(E->m_holderID, ID(), callback);
-    // F
-    //-------------------------------------------------------------
+
     m_iLastHitterID = u16(-1);
     m_iLastHittingWeaponID = u16(-1);
     m_s16LastHittedElement = -1;
@@ -735,6 +671,7 @@ void CActor::SetCallbacks()
     V->LL_GetBoneInstance(u16(shoulder_bone)).set_callback(bctCustom, ShoulderCallback, this);
     V->LL_GetBoneInstance(u16(head_bone)).set_callback(bctCustom, HeadCallback, this);
 }
+
 void CActor::ResetCallbacks()
 {
     IKinematics* V = smart_cast<IKinematics*>(Visual());
@@ -869,7 +806,7 @@ void CActor::PH_B_CrPr() // actions & operations before physic correction-predic
 
         NET_Last = N;
         ///////////////////////////////////////////////
-        cam_Active()->Set(-unaffected_r_torso.yaw, unaffected_r_torso.pitch, 0); //, unaffected_r_torso.roll);		// set's camera orientation
+        cam_Active()->Set(-unaffected_r_torso.yaw, unaffected_r_torso.pitch, 0);
         if (!N_A.State.enabled)
         {
             pSyncObj->set_State(N_A.State);
@@ -959,7 +896,6 @@ extern float g_cl_lvInterp;
 
 void CActor::CalculateInterpolationParams()
 {
-    //	Fmatrix xformX0, xformX1;
     CPHSynchronize* pSyncObj = nullptr;
     pSyncObj = PHGetSyncItem(0);
     ///////////////////////////////////////////////
@@ -1024,21 +960,7 @@ void CActor::CalculateInterpolationParams()
 
     SP3.set(PredictedState.position);
     HP3.set(PredictedState.position);
-    /*
-    {
-    Fvector d0, d1;
-    d0.sub(SP1, SP0);
-    d1.sub(SP3, SP0);
-    float res = d0.dotproduct(d1);
-    if (res < 0)
-    {
-    Msg ("! %f", res);
-    }
-    else
-    Msg ("%f", res);
-    }
-    */
-    /////////////////////////////////////////////////////////////////////////////
+
     Fvector TotalPath;
     TotalPath.sub(SP3, SP0);
     float TotalLen = TotalPath.magnitude();
@@ -1053,17 +975,9 @@ void CActor::CalculateInterpolationParams()
 
     m_dwIStartTime = m_dwILastUpdateTime;
 
-    //	if (( lV0 + lV1) > 0.000001 && g_cl_lvInterp == 0)
-    {
-        //		u32		CulcTime = iCeil(TotalLen*2000/( lV0 + lV1));
-        //		m_dwIEndTime = m_dwIStartTime + min(CulcTime, ConstTime);
-    }
-    //	else
     m_dwIEndTime = m_dwIStartTime + ConstTime;
-    /////////////////////////////////////////////////////////////////////////////
+
     Fvector V0, V1;
-    //	V0.sub(SP1, SP0);
-    //	V1.sub(SP3, SP2);
     V0.set(HP1);
     V1.set(HP2);
     lV0 = V0.magnitude();
@@ -1076,8 +990,6 @@ void CActor::CalculateInterpolationParams()
             if (lV0 > TotalLen / 3)
             {
                 HP1.normalize();
-                //				V0.normalize();
-                //				V0.mul(TotalLen/3);
                 HP1.normalize();
                 HP1.mul(TotalLen / 3);
                 SP1.add(HP1, SP0);
@@ -1088,8 +1000,6 @@ void CActor::CalculateInterpolationParams()
         {
             if (lV1 > TotalLen / 3)
             {
-                //				V1.normalize();
-                //				V1.mul(TotalLen/3);
                 HP2.normalize();
                 HP2.mul(TotalLen / 3);
                 SP2.sub(SP3, HP2);
@@ -1109,7 +1019,7 @@ void CActor::CalculateInterpolationParams()
         HCoeff[i][2] = HP1[i];
         HCoeff[i][3] = HP0[i];
     };
-    /////////////////////////////////////////////////////////////////////////////
+
     m_bInInterpolation = true;
 
     if (m_pPhysicsShell)
@@ -1135,7 +1045,7 @@ void CActor::make_Interpolation()
             pSyncObj = PHGetSyncItem(0);
             if (!pSyncObj)
                 return;
-            pSyncObj->set_State(PredictedState); //, PredictedState.enabled);
+            pSyncObj->set_State(PredictedState);
             VERIFY2(_valid(renderable.xform), *cName());
         }
         else
@@ -1150,7 +1060,6 @@ void CActor::make_Interpolation()
 
             VERIFY2(_valid(renderable.xform), *cName());
 
-            //			r_model_yaw		= angle_lerp	(IStart.o_model,IEnd.o_model,		factor);
             unaffected_r_torso.yaw = angle_lerp(IStart.o_torso.yaw, IEnd.o_torso.yaw, factor);
             unaffected_r_torso.pitch = angle_lerp(IStart.o_torso.pitch, IEnd.o_torso.pitch, factor);
             unaffected_r_torso.roll = angle_lerp(IStart.o_torso.roll, IEnd.o_torso.roll, factor);
@@ -1191,7 +1100,7 @@ void CActor::make_Interpolation()
             }
             character_physics_support()->movement()->SetPosition(ResPosition);
             character_physics_support()->movement()->SetVelocity(SpeedVector);
-            cam_Active()->Set(-unaffected_r_torso.yaw, unaffected_r_torso.pitch, 0); //, unaffected_r_torso.roll);
+            cam_Active()->Set(-unaffected_r_torso.yaw, unaffected_r_torso.pitch, 0);
         };
     }
     else
@@ -1214,50 +1123,6 @@ void CActor::make_Interpolation()
     };
 #endif
 };
-/*
-void		CActor::UpdatePosStack	( u32 Time0, u32 Time1 )
-{
-        //******** Storing Last Position in stack ********
-    CPHSynchronize* pSyncObj = nullptr;
-    pSyncObj = PHGetSyncItem(0);
-    if (!pSyncObj) return;
-
-    SPHNetState		State;
-    pSyncObj->get_State(State);
-
-    if (!SMemoryPosStack.empty() && SMemoryPosStack.back().u64WorldStep >= ph_world->m_steps_num)
-    {
-        xr_deque<SMemoryPos>::iterator B = SMemoryPosStack.begin();
-        xr_deque<SMemoryPos>::iterator E = SMemoryPosStack.end();
-        xr_deque<SMemoryPos>::iterator I = std::lower_bound(B,E,u64(ph_world->m_steps_num-1));
-        if (I != E)
-        {
-            I->SState = State;
-            I->u64WorldStep = ph_world->m_steps_num;
-        };
-    }
-    else
-    {
-        SMemoryPosStack.push_back(SMemoryPos(Time0, Time1, ph_world->m_steps_num, State));
-        if (SMemoryPosStack.front().dwTime0 < (Level().timeServer() - 2000)) SMemoryPosStack.pop_front();
-    };
-};
-
-ACTOR_DEFS::SMemoryPos*				CActor::FindMemoryPos (u32 Time)
-{
-    if (SMemoryPosStack.empty()) return nullptr;
-
-    if (Time > SMemoryPosStack.back().dwTime1) return nullptr;
-
-    xr_deque<SMemoryPos>::iterator B = SMemoryPosStack.begin();
-    xr_deque<SMemoryPos>::iterator E = SMemoryPosStack.end();
-    xr_deque<SMemoryPos>::iterator I = std::lower_bound(B,E,Time);
-
-    if (I==E) return nullptr;
-
-    return &(*I);
-};
-*/
 
 void CActor::save(NET_Packet& output_packet)
 {
@@ -1274,6 +1139,9 @@ void CActor::save(NET_Packet& output_packet)
     output_packet.w_stringZ(g_quick_use_slots[1]);
     output_packet.w_stringZ(g_quick_use_slots[2]);
     output_packet.w_stringZ(g_quick_use_slots[3]);
+	
+	if (TimerManager)
+		TimerManager->save(output_packet);
 }
 
 void CActor::load(IReader& input_packet)
@@ -1286,16 +1154,17 @@ void CActor::load(IReader& input_packet)
     task_wnd->QuestNpcsEnabled(!!input_packet.r_u8());
     task_wnd->SecondaryTasksEnabled(!!input_packet.r_u8());
     task_wnd->PrimaryObjectsEnabled(!!input_packet.r_u8());
-    // need_quick_slot_reload = true;
 
     input_packet.r_stringZ(g_quick_use_slots[0], sizeof(g_quick_use_slots[0]));
     input_packet.r_stringZ(g_quick_use_slots[1], sizeof(g_quick_use_slots[1]));
     input_packet.r_stringZ(g_quick_use_slots[2], sizeof(g_quick_use_slots[2]));
     input_packet.r_stringZ(g_quick_use_slots[3], sizeof(g_quick_use_slots[3]));
+	
+	if (TimerManager)
+		TimerManager->load(input_packet);
 }
 
 #ifdef DEBUG
-
 extern Flags32 dbg_net_Draw_Flags;
 void dbg_draw_piramid(Fvector pos, Fvector dir, float size, float xdir, u32 color)
 {
@@ -1319,17 +1188,8 @@ void dbg_draw_piramid(Fvector pos, Fvector dir, float size, float xdir, u32 colo
         t.rotateY(xdir);
         Double = true;
     }
+
     t.c.set(pos);
-
-    //	Level().debug_renderer().draw_line(t, p0, p1, color);
-    //	Level().debug_renderer().draw_line(t, p1, p2, color);
-    //	Level().debug_renderer().draw_line(t, p2, p3, color);
-    //	Level().debug_renderer().draw_line(t, p3, p0, color);
-
-    //	Level().debug_renderer().draw_line(t, p0, p4, color);
-    //	Level().debug_renderer().draw_line(t, p1, p4, color);
-    //	Level().debug_renderer().draw_line(t, p2, p4, color);
-    //	Level().debug_renderer().draw_line(t, p3, p4, color);
 
     if (!Double)
     {
@@ -1337,18 +1197,9 @@ void dbg_draw_piramid(Fvector pos, Fvector dir, float size, float xdir, u32 colo
         DRender->dbg_DrawTRI(t, p1, p2, p4, color);
         DRender->dbg_DrawTRI(t, p2, p3, p4, color);
         DRender->dbg_DrawTRI(t, p3, p0, p4, color);
-        // RCache.dbg_DrawTRI(t, p0, p1, p4, color);
-        // RCache.dbg_DrawTRI(t, p1, p2, p4, color);
-        // RCache.dbg_DrawTRI(t, p2, p3, p4, color);
-        // RCache.dbg_DrawTRI(t, p3, p0, p4, color);
     }
     else
     {
-        //		Fmatrix scale;
-        //		scale.scale(0.8f, 0.8f, 0.8f);
-        //		t.mulA_44(scale);
-        //		t.c.set(pos);
-
         Level().debug_renderer().draw_line(t, p0, p1, color);
         Level().debug_renderer().draw_line(t, p1, p2, color);
         Level().debug_renderer().draw_line(t, p2, p3, color);
@@ -1384,17 +1235,6 @@ void CActor::OnRender_Network()
         {
             if (this != Level().CurrentViewEntity() || cam_active != eacFirstEye)
             {
-                /*
-                u16 BoneCount = V->LL_BoneCount();
-                for (u16 i=0; i<BoneCount; i++)
-                {
-                    Fobb BoneOBB = V->LL_GetBox(i);
-                    Fmatrix BoneMatrix; BoneOBB.xform_get(BoneMatrix);
-                    Fmatrix BoneMatrixRes; BoneMatrixRes.mul(V->LL_GetTransform(i), BoneMatrix);
-                    BoneMatrix.mul(XFORM(), BoneMatrixRes);
-                    Level().debug_renderer().draw_obb(BoneMatrix, BoneOBB.m_halfsize, color_rgba(0, 255, 0, 255));
-                };
-                */
                 CCF_Skeleton* Skeleton = smart_cast<CCF_Skeleton*>(collidable.model);
                 if (Skeleton)
                 {
@@ -1442,12 +1282,8 @@ void CActor::OnRender_Network()
 
         dbg_draw_piramid(Position(), character_physics_support()->movement()->GetVelocity(), size, -r_model_yaw, color_rgba(128, 255, 128, 255));
         dbg_draw_piramid(IStart.Pos, IStart.Vel, size, -IStart.o_model, color_rgba(255, 0, 0, 255));
-        //		Fvector tmp, tmp1; tmp1.set(0, .1f, 0);
-        //		dbg_draw_piramid(tmp.add(IStartT.Pos, tmp1), IStartT.Vel, size, -IStartT.o_model, color_rgba(155, 0, 0, 155));
         dbg_draw_piramid(IRec.Pos, IRec.Vel, size, -IRec.o_model, color_rgba(0, 0, 255, 255));
-        //		dbg_draw_piramid(tmp.add(IRecT.Pos, tmp1), IRecT.Vel, size, -IRecT.o_model, color_rgba(0, 0, 155, 155));
         dbg_draw_piramid(IEnd.Pos, IEnd.Vel, size, -IEnd.o_model, color_rgba(0, 255, 0, 255));
-        //		dbg_draw_piramid(tmp.add(IEndT.Pos, tmp1), IEndT.Vel, size, -IEndT.o_model, color_rgba(0, 155, 0, 155));
         dbg_draw_piramid(NET_Last.p_pos, NET_Last.p_velocity, size * 3 / 4, -NET_Last.o_model, color_rgba(255, 255, 255, 255));
 
         Fmatrix MS, MH, ML, *pM = nullptr;
@@ -1658,13 +1494,11 @@ void CActor::OnRender_Network()
                     PX.B.count = 0;
                     w_vec_q8(PX, state.position, min, max);
                     w_qt_q8(PX, state.quaternion);
-                    //					w_vec_q8(PX,state.linear_vel,min,max);
 
                     PX.r_pos = 0;
                     r_vec_q8(PX, state.position, min, max);
                     r_qt_q8(PX, state.quaternion);
-                    //					r_vec_q8(PX,state.linear_vel,min,max);
-                    //===============================================
+
                     Fmatrix M;
                     M = Fidentity;
                     M.rotation(state.quaternion);
@@ -1685,7 +1519,6 @@ void CActor::OnRender_Network()
                 LS.div(2.0f);
 
                 Level().debug_renderer().draw_aabb(LC, LS.x, LS.y, LS.z, color_rgba(255, 128, 128, 255));
-                //-----------------------------------------------------------------
             };
         }
     }

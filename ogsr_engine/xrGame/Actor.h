@@ -14,6 +14,7 @@
 #include "PhraseDialogManager.h"
 #include "ui_defs.h"
 
+#include "CustomTimer.h"
 #include "step_manager.h"
 #include "script_export_space.h"
 #include "xr_level_controller.h"
@@ -818,6 +819,8 @@ public:
     void set_inventory_disabled(bool is_disabled) { m_inventory_disabled = is_disabled; }
     bool inventory_disabled() const { return m_inventory_disabled; }
 
+	CTimerManager* TimerManager;
+
 private:
     void set_state_box(u32 mstate);
 
@@ -834,7 +837,7 @@ add_to_type_list(CActor)
 #undef script_type_list
 #define script_type_list save_type_list(CActor)
 
-    extern bool isActorAccelerated(u32 mstate, bool ZoomMode);
+extern bool isActorAccelerated(u32 mstate, bool ZoomMode);
 
 IC CActorCondition& CActor::conditions() const
 {

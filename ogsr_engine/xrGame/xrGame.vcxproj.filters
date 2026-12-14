@@ -6625,6 +6625,7 @@
     <ClInclude Include="ingame_editors\embedded_editor_ui3d.h">
       <Filter>InGame Editors\3D_Icons Editor</Filter>
     </ClInclude>
+    <ClInclude Include="CustomTimer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="damage_manager.cpp">
@@ -9712,5 +9713,6 @@
     <ClCompile Include="ingame_editors\embedded_editor_ui3d.cpp">
       <Filter>InGame Editors\3D_Icons Editor</Filter>
     </ClCompile>
+    <ClCompile Include="CustomTimer.cpp" />
   </ItemGroup>
 </Project>
